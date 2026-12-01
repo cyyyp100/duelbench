@@ -52,3 +52,22 @@ def test_check_names_the_items_the_oracle_fails(tmp_path):
     path.write_text("".join(json.dumps(r) + "\n" for r in recs))
     assert _oracle_misses(path) == [("b", "AssertionError at line 3"), ("c", "answer read: '42'")]
     assert _oracle_misses(tmp_path / "missing.jsonl") == []
+
+
+def test_doctor_reports_preset_keys(monkeypatch, capsys, tmp_cwd):
+    from unittest.mock import AsyncMock, Mock
+
+    import httpx
+
+    from duelbench.models.openai_compat import PRESETS
+
+    monkeypatch.setattr("duelbench.sandbox.docker_available", AsyncMock(return_value=False))
+    monkeypatch.setattr("duelbench.sandbox.seatbelt_available", lambda: False)
+    monkeypatch.setattr(httpx, "get", Mock(return_value=httpx.Response(200, json={"models": []})))
+    monkeypatch.setenv("FIREWORKS_API_KEY", "synthetic-test-value")
+    monkeypatch.setitem(PRESETS, "test-alias", ("https://example.invalid", "FIREWORKS_API_KEY"))
+
+    assert main(["doctor"]) == 0
+    output = capsys.readouterr().out
+    assert output.count("✓ FIREWORKS_API_KEY") == 1
+    assert "synthetic-test-value" not in output
