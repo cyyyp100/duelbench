@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `duel doctor` includes Fireworks and reads provider key names from the same presets used by the backends.
+
 ## 0.1.0 (2026-12-01)
 
 First public version.
